@@ -1,0 +1,118 @@
+{
+ "video": "lecture.mp4",
+ "pdf": "lecture.pdf",
+ "pages_from": "pdf",
+ "duration": 447.23,
+ "threshold": 0.01732,
+ "slide_area": [
+  0,
+  1080,
+  143,
+  1582
+ ],
+ "ignored_area_ratio": 0,
+ "calibration": [
+  {
+   "threshold": 0.01732,
+   "transitions": 6,
+   "per_min": 0.8
+  }
+ ],
+ "has_subtitles": false,
+ "tree": [
+  {
+   "title": "프로그램의 실행에 따른 메모리의 상태 변화",
+   "level": 1,
+   "children": [
+    {
+     "title": "1. 프로그램의 시작: 전역변수의 할당 및 초기화",
+     "page_title": "프로그램의 실행에 따른 메모리의 상태 변화1",
+     "level": 2,
+     "pdf_page": 1,
+     "segments": [
+      [
+       0.0,
+       143.0
+      ]
+     ]
+    },
+    {
+     "title": "2. main 함수의 호출 및 실행",
+     "page_title": "프로그램의 실행에 따른 메모리의 상태 변화2",
+     "level": 2,
+     "pdf_page": 2,
+     "segments": [
+      [
+       143.0,
+       163.5
+      ]
+     ]
+    },
+    {
+     "title": "3. fct 함수의 호출",
+     "page_title": "프로그램의 실행에 따른 메모리의 상태 변화3",
+     "level": 2,
+     "pdf_page": 3,
+     "segments": [
+      [
+       163.5,
+       240.0
+      ]
+     ]
+    },
+    {
+     "title": "4. fct 함수의 반환 그리고 main 함수 이어서 실행",
+     "page_title": "프로그램의 실행에 따른 메모리의 상태 변화4",
+     "level": 2,
+     "pdf_page": 4,
+     "segments": [
+      [
+       240.0,
+       276.5
+      ]
+     ]
+    },
+    {
+     "title": "5. fct 함수의 재호출 및 실행",
+     "page_title": "프로그램의 실행에 따른 메모리의 상태 변화5",
+     "level": 2,
+     "pdf_page": 5,
+     "segments": [
+      [
+       276.5,
+       295.0
+      ]
+     ]
+    },
+    {
+     "title": "6. fct 함수의 반환 및 main 함수의 반환",
+     "page_title": "프로그램의 실행에 따른 메모리의 상태 변화6",
+     "level": 2,
+     "pdf_page": 6,
+     "segments": [
+      [
+       295.0,
+       422.5
+      ]
+     ]
+    }
+   ],
+   "span": [
+    0.0,
+    422.5
+   ]
+  },
+  {
+   "title": "Chapter 25-2. 메모리의 동적 할당",
+   "level": 1,
+   "pdf_page": 7,
+   "children": [],
+   "segments": [
+    [
+     422.5,
+     447.23
+    ]
+   ]
+  }
+ ]
+}

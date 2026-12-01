@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SlideCut 모듈 구조 (Copy)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 팀원에게 건네는 설계 안내서 — 차분하고 또렷하게, 쉬운 말
+   IDEA: 신문 그래픽 데스크의 해설 지면 — 구조도 한 장과 그 옆 해설 칼럼
+   PICTURE: 입력 → 백엔드 세 갈래 → 트리 → 화면으로 흐르는 클릭 가능한 모듈 구조도
+   COLOUR and TYPE: 흰 바탕, 먹색, 감소정복 표시는 빨강, 화면 쪽은 슬레이트; Noto Serif KR 제목 + Noto Sans KR 본문
+   LAYOUT: 넓으면 왼쪽 구조도·오른쪽 고정 해설, 좁으면 위아래로 쌓기, 아래에 주의점·개선점 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef1);--mute:light-dark(#5b6168,#9fb0ba);
+--rule:light-dark(#d9dee2,#24343d);--panel:light-dark(#e3ecf0,#172630);--card:light-dark(#ffffff,#132029);
+--red:light-dark(#e3120b,#ff5a4f);--slate:light-dark(#2e6f8e,#6fb3d3);--slatebg:light-dark(#eaf3f7,#14303d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:13px}
+html{scroll-padding-top:24px}
+h1,h2,h3{font-family:"Noto Serif KR",serif;font-weight:700;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.12}
+h2{font-size:clamp(24px,2.6vw,30px);line-height:1.2}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:13px;padding:4px 10px;margin-bottom:14px}
+.lede{max-width:68ch;color:var(--mute);margin:14px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:16px;font-size:14px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--red);flex:none}
+.sq{width:12px;height:12px;border:2px solid var(--slate);background:var(--slatebg);flex:none}
+.top{border-top:4px solid var(--ink)}
+.main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:32px;align-items:start}
+.tier{border:1px solid var(--rule);background:var(--panel);padding:14px}
+.tier.fe{background:var(--slatebg);border-color:color-mix(in srgb,var(--slate) 40%,transparent)}
+.tl{font-size:13px;font-weight:700;color:var(--mute);margin:0 0 10px}
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.col{background:var(--bg);border:1px solid var(--rule);padding:10px;display:grid;gap:8px;align-content:start}
+.col h3{font-size:15px;font-family:"Noto Sans KR",sans-serif;font-weight:700;padding:2px 2px 4px;border-bottom:1px solid var(--rule)}
+.m{all:unset;box-sizing:border-box;display:block;cursor:pointer;background:var(--card);border:1px solid var(--rule);padding:10px 12px;min-height:44px;position:relative;transition:border-color .15s}
+.m:hover{border-color:var(--mute)}
+.m:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+.m[aria-pressed=true]{border:2px solid var(--ink);padding:9px 11px}
+.fe .m[aria-pressed=true]{border-color:var(--slate)}
+.m b{display:block;font-size:15px;line-height:1.35}
+.m small{display:block;font-size:13px;color:var(--mute);line-height:1.45;margin-top:3px}
+.m .dot{position:absolute;top:10px;right:10px}
+.down{text-align:center;color:var(--mute);font-size:13px;padding:6px 0;line-height:1.2}
+.down::before{content:"↓";display:block;font-size:18px;color:var(--ink)}
+.detail{position:sticky;top:20px;border-top:4px solid var(--ink);padding-top:16px}
+.detail .kind{font-size:13px;color:var(--mute);font-weight:500}
+.detail h2{margin:4px 0 6px}
+.detail .one{font-size:17px;margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.chip{font-size:13px;border:1px solid var(--rule);padding:2px 9px;background:var(--panel)}
+.dc{display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,var(--red) 8%,transparent);border-left:3px solid var(--red);padding:10px 12px;font-size:14px;margin:12px 0}
+.dc .dot{margin-top:6px}
+.sec{border-top:1px solid var(--rule);padding-top:12px;margin-top:14px}
+.sec h4{margin:0 0 6px;font-size:15px}
+.sec ol,.sec ul{margin:0;padding-inline-start:1.3em}
+.sec li{margin:3px 0}
+.sec p{margin:0 0 6px}
+pre{background:var(--panel);padding:12px;font-size:13px;line-height:1.5;margin:8px 0 0;border:1px solid var(--rule)}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:20px;border-top:1px solid var(--ink)}
+.flow div{padding:14px 14px 4px 0;border-right:1px solid var(--rule);margin-right:14px}
+.flow div:last-child{border-right:0}
+.flow b{display:block;font-family:"Noto Serif KR",serif;font-size:20px}
+.flow span{font-size:14px;color:var(--mute)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:20px}
+.list{list-style:none;padding:0;margin:0;counter-reset:n}
+.list li{counter-increment:n;border-top:1px solid var(--rule);padding:12px 0 12px 40px;position:relative}
+.list li::before{content:counter(n);position:absolute;left:0;top:10px;font-family:"Noto Serif KR",serif;font-size:20px;font-weight:700;color:var(--red)}
+.list.imp li::before{color:var(--slate)}
+.list b{display:block}
+.list span{color:var(--mute);font-size:15px}
+.open{background:var(--panel);margin-top:28px;padding:16px 18px;border:1px solid var(--rule)}
+.open h3{font-size:18px;margin-bottom:6px}
+.open ul{margin:0;padding-inline-start:1.2em}
+.open li{margin:4px 0}
+.foot{color:var(--mute);font-size:13px;border-top:1px solid var(--rule)}
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}.detail{position:static}}
+@media(max-width:700px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr);gap:24px}.flow{grid-template-columns:minmax(0,1fr)}.flow div{border-right:0;border-bottom:1px solid var(--rule);margin-right:0;padding:10px 0}}
+@media(max-width:440px){.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.detail.flash{animation:f .4s ease}@keyframes f{from{opacity:.35}to{opacity:1}}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<span class="tab">설계 공유</span>
+<h1>SlideCut 모듈 구조</h1>
+<p class="lede">강의 영상(과 PDF)을 넣으면 목차를 자동으로 만들고, 검색하면 영상과 자료가 함께 그 위치로 이동하는 프로그램이에요. 상자를 누르면 오른쪽(좁은 화면에서는 아래)에 그 모듈이 하는 일, 동작 순서, 구현 방법, 제약, 쓰는 언어가 나와요.</p>
+<div class="legend"><span><i class="dot"></i>감소정복 적용 (모두 5곳)</span><span><i class="sq"></i>사용자가 보는 화면</span></div>
+</div></header>
+
+<section class="band" style="padding-top:8px"><div class="wrap main">
+<div id="dia"></div>
+<aside class="detail" id="detail" aria-live="polite"></aside>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2>처리 순서 한눈에</h2>
+<div class="flow">
+<div><b>1. 받기</b><span>영상·PDF를 받고 작업 번호를 돌려줌. 이후 전부 뒤에서 진행</span></div>
+<div><b>2. 화면</b><span>장면 꺼내기 → 슬라이드 바뀌는 순간 찾기 → 글자 읽기</span></div>
+<div><b>3. 연결</b><span>PDF 쪽 연결, 음성을 자막으로, 자막을 구간에 나눠 넣기</span></div>
+<div><b>4. 쪼개기</b><span>슬라이드 글자와 말을 비교해 작은 구간·추가 제목</span></div>
+<div><b>5. 보여주기</b><span>트리·검색 정리 → 화면에서 목차·검색·재생</span></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<div class="two">
+<div>
+<h2>구현에서 주의할 점</h2>
+<ol class="list" id="caution"></ol>
+</div>
+<div>
+<h2>개선을 위해 고려할 사항</h2>
+<ol class="list imp" id="improve"></ol>
+</div>
+</div>
+<div class="open">
+<h3>팀에서 아직 정해야 할 것</h3>
+<ul id="open"></ul>
+</div>
+</div></section>
+
+<footer class="band foot"><div class="wrap">SlideCut · 감소정복 기반 강의 영상 목차·검색 시스템 · 설계 논의 정리본</div></footer>
+
+<script>
+{
+const M={
+input:{kind:"입력",name:"입력 처리",one:"영상을 파일이나 링크로 받아 잠깐 저장해요",
+ tools:["Python","FastAPI","yt-dlp","FFmpeg"],
+ does:"영상 파일을 올리거나 링크를 붙여넣으면, 분석할 수 있게 잠깐 저장해요. PDF가 있으면 같이 받아요.",
+ steps:["파일이면 그대로 저장해요.","링크면 영상을 한 번 내려받아 임시 파일로 저장해요.","작업 관리에 새 작업으로 등록해요.","분석이 끝나면 영상은 지우고 결과만 남겨요."],
+ how:["유튜브 링크는 yt-dlp, 영상 파일 직접 링크는 FFmpeg로 받아요.","링크로 바로 분석하면 여기저기 건너뛸 때마다 다시 받아와야 해서 아주 느려요. 그래서 꼭 먼저 내려받아요.","재생할 때는 원본 링크에 시각을 붙여서 열어요. 예: 유튜브 주소 뒤에 ?t=192"],
+ limits:["로그인이 필요한 학교 강의 사이트(LMS) 링크와 복제 방지(DRM)가 걸린 영상은 이번 범위에서 빼요.","강의 영상은 교수님과 학교 저작물이라 원본은 보관하지 않아요."]},
+job:{kind:"입력",name:"작업 관리",one:"분석을 뒤에서 돌리고 진행 상황을 기록해요",
+ tools:["Python","SQLite","psutil"],
+ does:"분석을 화면 뒤에서 따로 돌려서, 분석 중에도 프로그램과 컴퓨터를 계속 쓸 수 있게 해요.",
+ steps:["업로드하면 바로 작업 번호만 돌려주고 기다리지 않아요.","따로 실행되는 일꾼 프로그램이 대기 중인 작업을 하나씩 꺼내 처리해요.","단계마다 진행률을 기록해요.","화면은 몇 초마다 진행률을 물어봐서 보여줘요."],
+ how:["작업 목록은 SQLite(파일 하나로 된 간단한 저장소)에 저장해요.","일꾼은 서버와 따로 실행해요. 같은 흐름에서 돌리면 분석 중에 프로그램이 멈춰요.","일꾼의 우선순위를 낮추고 쓰는 CPU 개수를 제한해서 컴퓨터가 버벅이지 않게 해요.","끝난 단계부터 바로 쓸 수 있게 열어줘요. 예: 구간 처리가 끝나면 목차 먼저 공개"],
+ limits:["노트북 한 대 기준이라 여러 강의를 동시에 돌리면 느려요. 한 번에 하나씩 순서대로 처리해요.","Celery 같은 큰 도구는 설정이 번거로워서 쓰지 않아요."]},
+frame:{kind:"백엔드 · 화면 처리",name:"프레임 추출",one:"영상에서 원하는 시각의 장면을 사진처럼 꺼내요",
+ tools:["Python","decord / PyAV","OpenCV","NumPy"],
+ does:"영상을 화면에 띄우지 않고, 파일에서 원하는 시각의 장면을 바로 꺼내요.",
+ steps:["구간 처리가 \"3분 12초 장면 줘\"라고 요청해요.","그 장면만 꺼내요.","비교하기 쉽게 크기를 줄이고 흑백으로 바꿔서 넘겨줘요."],
+ how:["90분 강의는 장면이 약 16만 장이지만, 다 저장하지 않고 필요한 장면만 그때그때 꺼내요.","OpenCV는 영상 중간으로 건너뛸 때 느리거나 몇 장 어긋날 수 있어요. 건너뛰기에 강한 decord나 PyAV를 써요.","슬라이드 전환은 한 장 단위까지 정확할 필요가 없어서 0.5~1초 간격으로 다뤄요. 그러면 확인할 장면이 약 5,400개로 줄어요.","재생이 아니라 데이터를 읽는 거라 실제 재생 시간보다 훨씬 빨라요."],
+ limits:["영상 파일이 있어야 해요.","화질이 너무 낮으면 뒤 단계(글자 읽기)가 어려워요."]},
+segment:{kind:"백엔드 · 화면 처리",name:"구간 처리",one:"슬라이드가 바뀌는 순간을 찾아 영상을 구간으로 나눠요",dc:"전환 검출(간격을 두 배씩 늘리다가 반씩 좁히기)과 기준값 자동 보정(정답 후보를 반씩 좁히기), 두 곳에 감소정복을 써요.",
+ tools:["Python","OpenCV","NumPy"],
+ does:"슬라이드가 바뀌는 순간을 찾아 영상을 구간으로 나눠요. 각 구간의 시작점이 목차의 구간 표시가 돼요. 모든 모듈의 출발점이에요.",
+ steps:["지금 슬라이드 장면을 기준으로 잡아요.","1초, 2초, 4초, 8초… 뒤 장면과 비교하며 간격을 두 배씩 늘려요.","다른 장면이 나오면 \"이 사이 어딘가에서 바뀌었다\"는 뜻이에요.","그 사이의 가운데 장면을 보고, 기준과 같으면 앞쪽 절반을, 다르면 뒤쪽 절반을 버려요. 이걸 반복해요.","바뀐 순간이 확정되면 새 슬라이드를 기준으로 처음부터 다시 해요."],
+ how:["기준값 보정: \"얼마나 달라야 바뀐 걸로 볼지\"는 영상마다 달라요(조명, 화질). 가능한 기준값 범위의 가운데를 시험해 보고, 너무 많이 잡히면(예민) 한쪽 절반을, 너무 적게 잡히면(둔감) 다른 쪽 절반을 버리며 맞춰요.","마우스 커서나 교수님 얼굴 화면에 속지 않게 슬라이드 영역만 잘라서 비교해요.","서서히 바뀌는 전환 효과 중간 장면에 속지 않게, 바뀐 뒤 1~2초 동안 그대로인지 확인해요.","두 배씩 늘리는 간격은 최대 10초로 제한해요. 빠르게 넘긴 슬라이드를 놓치지 않기 위해서예요."],
+ limits:["교수님이 앞 슬라이드로 돌아가면 새 구간으로 잡혀요. 이건 정상이고, 같은 슬라이드가 여러 구간을 가질 수 있어요.","기준값 보정에서 \"너무 많다/적다\"를 판단할 기준을 따로 정해야 해요(예: 1분에 몇 번 넘게 바뀌면 예민). 정답 데이터가 없어서 가장 까다로운 부분이에요."]},
+ocr:{kind:"백엔드 · 화면 처리",name:"OCR (글자 읽기)",one:"장면 속 글자를 읽어 제목과 전문용어를 뽑아요",
+ tools:["Python","EasyOCR 또는 Tesseract"],
+ does:"장면 속 글자를 읽어요. 제목, 본문 줄, 전문용어를 뽑고 슬라이드 종류도 판별해요. 여러 모듈이 이 결과를 써요.",
+ steps:["구간마다 대표 장면 3~5장을 골라요.","각각 글자를 읽고, 가장 많이 나왔거나 가장 믿을 만한 결과를 골라요.","글자 위치와 크기로 \"위쪽에 있는 가장 큰 글자 = 제목\"으로 판단해요.","본문은 위에서 아래 순서의 줄 목록으로 정리해요.","글자 양으로 슬라이드 종류를 나눠요: 그림 위주 / 혼합 / 글 위주","전문용어를 모아 STT에 힌트로 넘겨요."],
+ how:["제목 부분은 잘라서 확대한 뒤 다시 읽으면 더 정확해요.","한두 글자 틀린 제목(Greedy Methd / Greedy Method)은 비슷한 정도로 판단해 같은 제목으로 묶어요.","종류 판별 예: 제목을 빼고 본문 글자가 30자 미만이면 그림 위주"],
+ limits:["한글, 수식, 작은 글씨는 잘 틀려요.","그래서 OCR 결과를 그대로 믿는 곳을 줄이고, PDF가 있으면 PDF 글자를 먼저 써요."]},
+slides:{kind:"백엔드 · 화면 처리",name:"슬라이드 모음",one:"PDF가 없을 때 장면을 모아 자료를 대신 만들어요",
+ tools:["Python","OpenCV","Pillow"],
+ does:"PDF가 없는 강의에서, 구간마다 대표 장면을 모아 \"영상에서 뽑은 슬라이드 모음\"을 만들어요. 화면에서 PDF 자리에 대신 보여줘요.",
+ steps:["구간마다 가장 선명한 장면 하나를 골라요.","이미지로 저장해요.","순서대로 모아 한 묶음으로 만들어요. 필요하면 PDF 파일로도 만들어요."],
+ how:["목차 미리보기용 작은 그림(썸네일)도 여기서 같이 만들어요."],
+ limits:["원본 PDF보다 화질이 낮고, 글자를 선택하거나 복사할 수 없어요."]},
+structure:{kind:"백엔드 · PDF 처리",name:"구조 처리",one:"PDF 글자로 대·중·소 제목을 정리해요",
+ tools:["Python","PyMuPDF"],
+ does:"PDF가 있을 때, PDF 안의 정확한 글자로 대제목, 중제목, 소제목을 정리해요.",
+ steps:["페이지마다 글자와 글자 크기·위치를 읽어요.","위쪽의 가장 큰 글자를 페이지 제목으로 정해요.","PDF에 책갈피(목차)가 있으면 그대로 대제목으로 써요.","없으면 제목만 있는 구분 페이지나 \"1.\", \"Chapter\" 같은 번호로 대제목을 판단해요.","이어지는 페이지 제목이 같으면 하나로 묶어 중제목으로 만들어요."],
+ how:["화면 글자 읽기(OCR)보다 정확해서, PDF가 있으면 제목은 이쪽을 우선 써요."],
+ limits:["스캔한 PDF(글자가 아니라 사진으로 된 것)는 글자를 꺼낼 수 없어요. 이때는 OCR 방식으로 처리해요.","디자인이 특이한 PDF는 제목 판단 규칙이 틀릴 수 있어요."]},
+match:{kind:"백엔드 · PDF 처리",name:"페이지 매칭",one:"영상 구간이 PDF 몇 쪽인지 연결해요",
+ tools:["Python","rapidfuzz"],
+ does:"영상의 각 구간이 PDF 몇 쪽인지 연결해요. 이게 있어야 PDF 쪽을 눌렀을 때 영상으로 갈 수 있어요.",
+ steps:["구간 장면에서 읽은 글자와 PDF 각 쪽 글자가 얼마나 비슷한지 계산해요.","가장 비슷한 쪽을 연결해요.","점수가 너무 낮으면 \"미확정\"으로 표시해요."],
+ how:["강의는 대개 쪽 순서대로 진행돼서, 직전 쪽 근처부터 찾으면 빠르고 정확해요.","글자가 몇 개 틀려도 찾을 수 있게, 정확히 같은지가 아니라 비슷한 정도로 비교해요."],
+ limits:["PDF에 없는 슬라이드(즉석 예제 등)나 서로 비슷하게 생긴 쪽은 잘못 연결될 수 있어요.","비교 방법(글자 비교 / 그림 비교 / 둘 다)은 아직 정해야 해요."]},
+stt:{kind:"백엔드 · 음성 처리",name:"STT (말을 글로)",one:"교수님 말을 시간 표시가 붙은 자막으로 바꿔요",
+ tools:["Python","faster-whisper (Whisper)"],
+ does:"교수님 말을 문장마다 시작·끝 시각이 붙은 자막으로 바꿔요.",
+ steps:["영상 전체 음성을 한 번에 넣어요.","문장마다 시작·끝 시각이 붙은 자막을 받아요.","결과를 파일로 저장해서 다시 돌리지 않아요."],
+ how:["구간별로 잘라서 돌리지 않아요. 문장이 잘리고, 짧은 조각에서는 없는 말을 지어내는 오류가 생겨요.","OCR에서 모은 전문용어를 힌트로 주면 \"그리디\" 대신 \"Greedy\"로 받아 적을 확률이 올라가요.","속도가 빠른 faster-whisper를 써요."],
+ limits:["90분 강의면 노트북에서 수십 분 걸릴 수 있어요. 가장 오래 걸리는 단계라 뒤에서 천천히 돌리고, 끝나면 음성 검색을 열어요.","잡음이 많거나 마이크가 멀면 정확도가 떨어져요."]},
+assign:{kind:"백엔드 · 음성 처리",name:"자막 배정",one:"자막 문장을 알맞은 구간에 나눠 넣어요",dc:"구간 시작점이 시간순으로 정렬돼 있어서, 문장이 들어갈 구간을 반씩 좁혀 찾아요(이진 탐색).",
+ tools:["Python (bisect)"],
+ does:"자막 문장 하나하나를 알맞은 구간에 나눠 넣어요.",
+ steps:["구간 시작점 목록은 시간순으로 정렬돼 있어요.","문장의 시작 시각을 가운데 구간과 비교해요.","더 이르면 뒤쪽 절반을, 더 늦으면 앞쪽 절반을 버려요.","하나가 남으면 그 구간에 넣어요."],
+ how:["교수님이 슬라이드를 넘기기 직전에 다음 내용을 말하기 시작하는 경우가 있어요. 경계 근처 문장은 앞뒤 슬라이드 중 내용이 더 비슷한 쪽으로 옮겨줘요."],
+ limits:["구간 처리 결과가 틀리면 여기도 같이 틀려요."]},
+sub:{kind:"백엔드",name:"소구간 마크",one:"슬라이드 글자와 말을 비교해 작은 구간과 추가 제목을 만들어요",dc:"글 위주는 줄과 줄 사이 경계를 반씩 좁혀 찾고(이진 탐색), 그림 위주는 주제가 바뀌는 곳 근처만 남기며 범위를 줄여가요(가변 크기 감소).",
+ tools:["Python","Kiwi","sentence-transformers"],
+ does:"한 슬라이드 안을 더 잘게 나눠요. \"지금 어느 줄을 설명 중인지\" 찾고, 말로만 나온 내용은 추가 제목으로 붙여요. 필기 인식은 하지 않고 교수님 말로 대신해요.",
+ steps:["[글 위주] 슬라이드 줄과 자막 문장이 얼마나 비슷한지 계산해요(겹치는 명사 + 뜻 비교).","[글 위주] 교수님은 보통 위에서 아래로 설명하니까, 줄과 줄 사이 경계를 가운데 문장부터 확인하며 반씩 좁혀 찾아요.","[글 위주] 어떤 줄과도 안 비슷한 문장이 이어지면 \"말로만 나온 내용\"이에요. 추가 소제목 후보가 돼요.","[그림 위주] 비교할 글자가 없으니 자막끼리 비교해요. 붙어 있는 문장 묶음끼리 비슷한 정도가 뚝 떨어지는 곳을 주제가 바뀐 곳으로 봐요.","[그림 위주] 소제목은 그 구간에서 가장 많이 나온 명사로 붙여요."],
+ how:["\"이번에는\", \"예를 들어\", \"정리하면\", \"다음으로\" 같은 말이 나오면 경계일 가능성이 높아요.","영어 슬라이드와 한국어 발음이 다른 문제(그리디 / Greedy)는 STT 용어 힌트 + 발음 변환표로 맞춰요.","걸러내기 규칙: 소구간은 최소 30초, 슬라이드 하나당 추가 제목은 최대 2~3개, 강의 전체에 너무 흔한 단어(이거, 문제 등)는 빼요."],
+ limits:["교수님이 순서를 건너뛰거나 되돌아가면 \"위에서 아래로\" 가정이 깨져요. 이때는 문장마다 가장 비슷한 줄을 붙이고 같은 줄끼리 묶어요.","잡담이나 출석 같은 내용은 걸러내기 규칙으로 막아야 해요."]},
+tree:{kind:"백엔드",name:"트리",one:"대·중·소 목차와 구간 표시가 담긴 최종 데이터예요",
+ tools:["JSON","SQLite"],
+ does:"모든 결과가 모이는 최종 데이터예요. 대제목 → 중제목 → 소제목과 각 구간의 시작 시각, PDF 쪽 번호가 들어 있어요.",
+ steps:["구조 처리(PDF가 없으면 OCR) 결과로 뼈대를 만들어요.","구간 처리의 시작점을 붙여요. 각 구간은 \"이번 시작점 ~ 다음 시작점\"이에요.","페이지 매칭의 쪽 번호를 붙여요.","소구간 마크의 작은 구간과 추가 제목을 붙여요."],
+ how:["한 목차 항목이 여러 구간을 가질 수 있어요(교수님이 앞 슬라이드로 돌아간 경우).","사용자가 제목을 고치면 여기에 반영해요."],
+ code:'{\n  "title": "Greedy Method",\n  "level": 1,\n  "children": [\n    {\n      "title": "Activity Selection",\n      "level": 2,\n      "pdf_page": 7,\n      "segments": [[192.0, 340.5], [1820.0, 1855.0]]\n    }\n  ]\n}',
+ limits:["다른 모듈이 모두 이 형식에 맞춰 결과를 넣으니까, 팀이 가장 먼저 합의해야 해요."]},
+index:{kind:"백엔드",name:"색인",one:"검색이 빠르도록 글자를 미리 정리해 둬요",
+ tools:["Python","SQLite FTS5","Kiwi"],
+ does:"자막, 슬라이드 글자, PDF 글자를 검색하기 좋게 미리 정리해 둬요.",
+ steps:["모든 글자를 단어로 쪼개요.","\"이 단어는 어느 강의 몇 분 몇 초에 나온다\" 목록으로 저장해요.","검색하면 이 목록에서 바로 찾아요."],
+ how:["어디서 찾았는지(슬라이드 / 음성 / PDF) 표시를 같이 저장해요.","SQLite에 있는 검색 기능(FTS5)을 쓰면 직접 만들 부분이 줄어요.","한국어는 조사가 붙어서(그리디는, 그리디를) 단어를 나눌 때 형태소 분석이 필요해요."],
+ limits:["단어가 같아야 찾아요. 뜻이 비슷한 말 검색은 이번 범위 밖이에요."]},
+viewer:{kind:"화면",name:"시청 화면",one:"영상, PDF, 목차를 한 화면에서 함께 움직여요",dc:"재생 중 \"지금 시각이 어느 구간인지\"를 시간순 구간 목록에서 반씩 좁혀 찾아요(검색·재생 동기화).",
+ tools:["React","JavaScript","PDF.js","HTML5 video"],
+ does:"영상 + PDF(또는 슬라이드 모음) + 옆 목차를 한 화면에서 보고, 어느 쪽을 움직여도 나머지가 따라와요.",
+ steps:["목차나 검색 결과를 누르면 영상이 그 시각으로, PDF가 그 쪽으로 이동해요.","영상을 보는 중에는 지금 위치가 목차에 강조되고 PDF가 따라 넘어가요.","PDF 쪽을 누르면 그 쪽이 나온 구간 목록이 뜨고, 골라서 재생해요."],
+ how:["PDF 보기는 PDF.js를 써요."],
+ limits:["같은 쪽이 여러 구간에 나오면 바로 이동하지 않고 목록을 보여줘야 해요.","링크로 받은 영상은 원본 사이트 재생기를 써야 해서 조작이 제한될 수 있어요."]},
+browse:{kind:"화면",name:"조회 · 검색",one:"과목과 주차를 고르고 목차를 펼치거나 검색해요",
+ tools:["React","JavaScript"],
+ does:"과목 → 주차(옆에 주제 표시)를 고른 뒤, 목차를 펼쳐 보거나 검색해요.",
+ steps:["주차를 고르면 대제목과 중제목을 보여줘요.","중제목을 누르면 소제목을 펼쳐요.","또는 검색창에서 범위를 \"이번 주차 / 과목 전체\" 중 골라 검색해요.","결과는 주차·중제목별로 묶어서 보여줘요: 위치(3주차 › Greedy › Activity Selection · 12:30), 찾은 곳(슬라이드 / 음성 / PDF), 문장 일부"],
+ how:["주차 주제는 그 주의 대제목으로 자동으로 채우고, 수정할 수 있게 해요.","목차 항목 옆에 시작 시각과 길이를 표시하고, 마우스를 올리면 썸네일을 보여줘요."],
+ limits:["결과가 많을 때 정렬 기준(시간순 / 많이 나온 순)을 정해야 해요."]},
+progress:{kind:"화면",name:"진행 상황",one:"올린 강의가 어디까지 분석됐는지 보여줘요",
+ tools:["React","JavaScript"],
+ does:"올린 강의가 어디까지 분석됐는지 단계별로 보여줘요.",
+ steps:["몇 초마다 작업 관리에 진행률을 물어봐요.","단계별로 표시해요. 예: 구간 처리 완료 → 목차 사용 가능 / STT 60%","끝난 단계의 기능부터 열어줘요."],
+ how:["실패한 단계는 이유와 \"다시 시도\" 버튼을 보여줘요."],
+ limits:["브라우저를 닫아도 분석은 계속돼요. 뒤에서 도는 일꾼이 처리하니까요."]},
+edit:{kind:"화면",name:"수정 기능",one:"잘못 읽힌 목차 제목을 직접 고쳐요",
+ tools:["React","FastAPI"],
+ does:"글자 읽기가 틀린 목차 제목을 사용자가 직접 고쳐요.",
+ steps:["목차 옆 연필 버튼을 눌러요.","제목을 고치고 저장해요.","트리와 색인에 반영돼요."],
+ how:["고친 기록을 남겨서, 다시 분석해도 덮어쓰지 않게 해요."],
+ limits:["구간 시각 자체를 고치는 기능은 이번 범위 밖이에요. 제목만 고쳐요."]}
+};
+const card=k=>{const m=M[k];return `<button class="m" data-k="${k}" aria-pressed="false" aria-controls="detail"><b>${m.name}</b><small>${m.one}</small>${m.dc?'<i class="dot" title="감소정복 적용"></i>':''}</button>`};
+const cards=ks=>ks.map(card).join('');
+document.getElementById('dia').innerHTML=`
+<div class="tier"><p class="tl">입력</p><div class="grid g2">${cards(['input','job'])}</div></div>
+<div class="down"></div>
+<div class="tier"><p class="tl">백엔드 (분석)</p>
+ <div class="grid g3">
+  <div class="col"><h3>화면 처리</h3>${cards(['frame','segment','ocr','slides'])}</div>
+  <div class="col"><h3>PDF 처리</h3>${cards(['structure','match'])}</div>
+  <div class="col"><h3>음성 처리</h3>${cards(['stt','assign'])}</div>
+ </div>
+ <div class="down"></div>${card('sub')}
+ <div class="down"></div><div class="grid g2">${cards(['tree','index'])}</div>
+</div>
+<div class="down">FastAPI (화면과 서버를 잇는 통로)</div>
+<div class="tier fe"><p class="tl">화면 (사용자가 보는 부분)</p><div class="grid g4">${cards(['viewer','browse','progress','edit'])}</div></div>`;
+const li=a=>a.map(x=>`<li>${x}</li>`).join('');
+const det=document.getElementById('detail');
+function show(k,scroll){
+ if(!M[k])k='segment';const m=M[k];
+ det.innerHTML=`<div class="kind">${m.kind}</div><h2>${m.name}</h2><p class="one">${m.one}</p>
+ <div class="chips">${m.tools.map(t=>`<span class="chip">${t}</span>`).join('')}</div>
+ ${m.dc?`<div class="dc"><i class="dot"></i><div><b>감소정복 적용</b><br>${m.dc}</div></div>`:''}
+ <div class="sec"><h4>하는 일</h4><p>${m.does}</p></div>
+ <div class="sec"><h4>동작 순서</h4><ol>${li(m.steps)}</ol></div>
+ <div class="sec"><h4>구현 세부사항</h4><ul>${li(m.how)}</ul>${m.code?`<pre><code>${m.code}</code></pre>`:''}</div>
+ <div class="sec"><h4>제약사항</h4><ul>${li(m.limits)}</ul></div>`;
+ document.querySelectorAll('.m').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k?'true':'false'));
+ det.classList.remove('flash');void det.offsetWidth;det.classList.add('flash');
+ if(scroll&&window.matchMedia('(max-width:980px)').matches)det.scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.getElementById('dia').addEventListener('click',e=>{const b=e.target.closest('.m');if(!b)return;const k=b.dataset.k;try{history.replaceState(null,'','#m-'+k)}catch(_){}show(k,true)});
+const fromHash=()=>{const h=(location.hash||'').replace('#m-','');return M[h]?h:'segment'};
+show(fromHash(),false);
+window.addEventListener('hashchange',()=>show(fromHash(),false));
+const caution=[
+["트리 데이터 형식부터 합의하기","모든 모듈이 결과를 트리에 넣어요. 형식이 먼저 정해져야 각자 따로 만들어도 나중에 잘 붙어요."],
+["영상은 건너뛰며 읽기","장면을 처음부터 끝까지 다 읽으면 느려요. 필요한 장면만 꺼내고, 건너뛰기는 decord나 PyAV로 해요."],
+["STT는 통째로 돌리기","구간별로 잘라서 돌리면 문장이 잘리고 없는 말을 지어내요. 전체를 한 번에 돌리고 나중에 구간에 나눠 넣어요."],
+["영어 슬라이드와 한국어 발음 맞추기","슬라이드의 \"Greedy\"와 자막의 \"그리디\"는 글자로는 완전히 달라요. 비교하기 전에 같은 단어로 맞춰야 해요."],
+["실제 강의의 방해 요소 대비하기","마우스 커서, 교수님 얼굴 화면, 서서히 바뀌는 전환 효과, 슬라이드 속 동영상이 있어요. 슬라이드 영역만 비교하고, 바뀐 뒤 1~2초 유지되는지 확인해요."],
+["같은 슬라이드가 여러 번 나오는 경우","교수님이 앞으로 돌아가면 한 목차 항목에 구간이 여러 개 생겨요. 처음부터 \"항목 하나 = 구간 목록\"으로 만들어요."],
+["분석은 반드시 뒤에서","화면이나 서버와 같은 흐름에서 돌리면 분석 중에 아무것도 못 해요. 일꾼을 따로 두고 CPU 사용도 제한해요."],
+["오래 걸린 결과는 저장해서 재사용","STT처럼 오래 걸리는 단계는 결과를 파일로 저장해요. 다른 부분을 고칠 때마다 다시 돌리지 않게요."],
+["원본 영상은 보관하지 않기","강의 영상은 교수님과 학교 저작물이에요. 분석이 끝나면 지우고 결과만 남겨요."]
+];
+const improve=[
+["작은 범위로 먼저 완성하기","처음엔 교수님 얼굴이 없는 화면 녹화형 강의 1~2개로 끝까지 완성한 뒤 넓혀가요."],
+["정답표로 정확도 재기","강의 1~2개에 사람이 직접 슬라이드 바뀌는 시각을 적어두고 결과와 비교해요. 발표 때 숫자로 보여주기 좋아요."],
+["뜻이 비슷한 말도 검색되게","지금은 단어가 같아야 찾아요. 뜻 비교 모델을 검색에도 쓰면 다른 표현으로도 찾을 수 있어요."],
+["AI로 소제목 다듬기 (선택)","구간 자막을 AI에 주고 한 줄 제목을 받으면 품질이 좋아져요. 비용과 외부 의존이 생겨서 선택 기능으로 둬요."],
+["중요 표시","\"중요\", \"시험\", \"꼭\" 같은 말이 나온 곳에 별표를 달아줘요."],
+["설명 안 하고 넘어간 줄 표시","자막과 하나도 안 맞는 슬라이드 줄은 \"설명 생략\"으로 표시해 줄 수 있어요."],
+["필기 인식","이번엔 빼고 음성으로 대신하지만, 판서가 많은 수업을 위해 나중에 추가할 수 있어요."],
+["학교 강의 사이트 링크 지원","로그인이 필요한 학교 사이트 링크는 이번에 빼지만, 사용자가 가장 많이 쓸 곳이라 다음 목표로 좋아요."]
+];
+const open=[
+"STT 순서: OCR이 끝난 뒤 용어 힌트를 주고 돌릴지(정확), 힌트 없이 동시에 돌리고 나중에 용어를 고칠지(빠름)",
+"페이지 매칭 방법: 글자 비교, 그림 비교, 둘 다 중 무엇으로 할지",
+"기준값 보정의 판단 기준: \"너무 많이 잡혔다 / 너무 적게 잡혔다\"를 무엇으로 정할지",
+"검색 결과 정렬 기준: 시간순 또는 많이 나온 순",
+"입력 범위: 파일 업로드만 할지, 유튜브·영상 파일 링크까지 받을지"
+];
+const L=a=>a.map(([t,d])=>`<li><b>${t}</b><span>${d}</span></li>`).join('');
+document.getElementById('caution').innerHTML=L(caution);
+document.getElementById('improve').innerHTML=L(improve);
+document.getElementById('open').innerHTML=open.map(x=>`<li>${x}</li>`).join('');
+}
+</script>
+</body>
+</html>
